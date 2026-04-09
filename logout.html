@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Logout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+height:100vh;
+background:linear-gradient(135deg,#141e30,#243b55);
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+.logout-box{
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(20px);
+padding:50px;
+border-radius:25px;
+text-align:center;
+box-shadow:0 20px 50px rgba(0,0,0,0.5);
+animation:fadeIn 1s ease-in-out;
+width:400px;
+}
+
+.logout-box h2{
+font-size:28px;
+margin-bottom:15px;
+}
+
+.logout-box p{
+margin-bottom:25px;
+color:#ccc;
+}
+
+.btn{
+padding:12px 25px;
+border:none;
+border-radius:30px;
+background:linear-gradient(to right,#00c6ff,#0072ff);
+color:white;
+cursor:pointer;
+transition:0.3s;
+text-decoration:none;
+display:inline-block;
+}
+
+.btn:hover{
+transform:scale(1.08);
+box-shadow:0 10px 20px rgba(0,0,0,0.4);
+}
+
+@keyframes fadeIn{
+from{opacity:0; transform:translateY(-30px);}
+to{opacity:1; transform:translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="logout-box">
+<h2>👋 Logged Out Successfully</h2>
+<p>Your session has ended safely.</p>
+<p>Thank you for using AI Object Detection System 💙</p>
+
+<a href="/fire" class="btn">🔐 Login Again</a>
+</div>
+
+</body>
+</html>

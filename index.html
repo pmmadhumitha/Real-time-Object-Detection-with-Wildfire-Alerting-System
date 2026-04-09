@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Object Detection Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+
+body{
+  min-height:100vh;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  display:flex; justify-content:center; align-items:center;
+  color:white;
+}
+
+.dashboard{
+  width:95%; max-width:1200px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(20px);
+  border-radius:25px; padding:30px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.5);
+  position:relative;
+}
+
+.logout-btn{
+  position:absolute; top:20px; right:30px;
+  background:#ff4d4d; padding:8px 15px; border-radius:20px;
+  text-decoration:none; color:white; font-size:14px; transition:0.3s;
+}
+.logout-btn:hover{ background:#cc0000; }
+
+h1{ text-align:center; margin-bottom:25px; font-weight:700; letter-spacing:1px; }
+
+.grid{ display:grid; grid-template-columns:2fr 1fr; gap:20px; }
+
+.card{
+  background:rgba(255,255,255,0.1); padding:20px;
+  border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.4);
+}
+
+.video-card img{ width:100%; border-radius:15px; }
+
+.object-name{
+  font-size:22px; font-weight:600; margin-top:10px;
+  padding:10px 20px; background:#00ffcc; color:black;
+  border-radius:50px; display:inline-block;
+  animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+  0%{transform:scale(1);} 50%{transform:scale(1.08);} 100%{transform:scale(1);}
+}
+
+.counter{ font-size:40px; font-weight:700; margin-top:10px; color:#00ffcc; }
+
+/* ── Camera status dot ── */
+.status-dot{
+  height:15px; width:15px; background:#ff4d4d; border-radius:50%;
+  display:inline-block; margin-right:8px; transition:background 0.4s;
+}
+.status-dot.active{
+  background:#00ff00;
+  animation:blink 1s infinite;
+}
+
+@keyframes blink{
+  0%{opacity:1;} 50%{opacity:0.3;} 100%{opacity:1;}
+}
+
+/* ── Base button ── */
+button{
+  margin-top:15px; padding:10px 20px; border:none; border-radius:30px;
+  background:linear-gradient(to right,#00c6ff,#0072ff);
+  color:white; cursor:pointer; transition:0.3s;
+  font-family:'Poppins',sans-serif; font-weight:600;
+}
+button:hover{ transform:scale(1.05); }
+button:disabled{ opacity:0.45; cursor:not-allowed; transform:none; }
+
+/* ── Camera ON button ── */
+.btn-cam-on{
+  background:linear-gradient(to right,#00b09b,#2ecc71) !important;
+  width:100%;
+}
+
+/* ── Camera OFF button ── */
+.btn-cam-off{
+  background:linear-gradient(to right,#ff416c,#ff4b2b) !important;
+  width:100%;
+}
+
+/* ── Status badge ── */
+#camStatusBadge{
+  display:inline-block;
+  margin-top:10px;
+  padding:5px 16px;
+  border-radius:20px;
+  font-size:13px;
+  font-weight:600;
+  background:rgba(255,77,77,0.2);
+  border:1px solid #ff4d4d;
+  color:#ff4d4d;
+  transition:all 0.3s;
+}
+#camStatusBadge.on{
+  background:rgba(0,255,150,0.15);
+  border-color:#00ffcc;
+  color:#00ffcc;
+}
+
+/* ── Nav buttons ── */
+a.nav-btn{ display:block; }
+a.nav-btn button{ width:100%; margin-top:12px; }
+
+/* Divider */
+.divider{
+  border:none; border-top:1px solid rgba(255,255,255,0.1);
+  margin:15px 0;
+}
+
+@media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <a href="/logout" class="logout-btn">Logout</a>
+  <h1>🤖 AI Object Detection Dashboard</h1>
+
+  <div class="grid">
+
+    <!-- ── Left: Live Camera ── -->
+    <div class="card video-card">
+      <h3>📹 Live Camera</h3>
+      <img id="videoFeed" src="/video">
+
+      <p style="margin-top:10px;">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Camera OFF</span>
+      </p>
+
+      <!-- Camera ON / OFF buttons under the feed -->
+      <div style="display:flex; gap:12px; margin-top:12px;">
+        <button class="btn-cam-on" id="btnOn" onclick="toggleCamera('on')">
+          🟢 Turn Camera ON
+        </button>
+        <button class="btn-cam-off" id="btnOff" onclick="toggleCamera('off')">
+          🔴 Turn Camera OFF
+        </button>
+      </div>
+
+      <!-- Status badge -->
+      <div id="camStatusBadge">● Camera OFF</div>
+    </div>
+
+    <!-- ── Right: Info + Buttons ── -->
+    <div class="card">
+      <h3>📦 Currently Detected Object</h3>
+      <div id="objectDisplay" class="object-name">Waiting...</div>
+
+      <h3 style="margin-top:20px;">📊 Objects In Frame</h3>
+      <div id="countDisplay" class="counter">0</div>
+
+      <hr class="divider">
+
+      <!-- Voice -->
+      <button onclick="enableSpeech()">🔊 Enable Voice</button>
+
+      <!-- 🌿 Wildfire Dashboard -->
+      <a href="/wildfire" class="nav-btn">
+        <button style="background:linear-gradient(to right,#c94b4b,#4b134f);">
+          🌿 Wildfire Dashboard
+        </button>
+      </a>
+
+    </div>
+  </div><!-- end grid -->
+
+</div><!-- end dashboard -->
+
+<script>
+  // ── Speech ────────────────────────────────────────────────────────────────
+  let speechEnabled = false;
+  const synth = window.speechSynthesis;
+
+  function enableSpeech() {
+    alert("Voice enabled");
+    speechEnabled = true;
+    speak("Voice Enabled");
+  }
+
+  function speak(text) {
+    if (!speechEnabled) return;
+    if (!synth.speaking) {
+      const msg = new SpeechSynthesisUtterance(text);
+      synth.speak(msg);
+    }
+  }
+
+  // ── Camera toggle ─────────────────────────────────────────────────────────
+  async function toggleCamera(action) {
+    const btnOn   = document.getElementById('btnOn');
+    const btnOff  = document.getElementById('btnOff');
+    const badge   = document.getElementById('camStatusBadge');
+    const dot     = document.getElementById('statusDot');
+    const txt     = document.getElementById('statusText');
+
+    btnOn.disabled = btnOff.disabled = true;
+
+    try {
+      const res  = await fetch('/camera/' + action, { method: 'POST' });
+      const data = await res.json();
+
+      if (action === 'on') {
+        // Update badge
+        badge.textContent = '● Camera ON';
+        badge.className   = 'on';
+        // Update dot
+        dot.classList.add('active');
+        txt.textContent = 'Camera ACTIVE';
+        // Force stream reload so the browser picks up the live feed
+        const vid = document.getElementById('videoFeed');
+        vid.src   = '/video?' + Date.now();
+      } else {
+        badge.textContent = '● Camera OFF';
+        badge.className   = '';
+        dot.classList.remove('active');
+        txt.textContent = 'Camera OFF';
+        // Reload to show the "Camera is OFF" blank frame
+        const vid = document.getElementById('videoFeed');
+        vid.src   = '/video?' + Date.now();
+      }
+    } catch (err) {
+      badge.textContent = '⚠ Server error';
+      console.error(err);
+    } finally {
+      btnOn.disabled = btnOff.disabled = false;
+    }
+  }
+
+  // ── Sync badge with actual server state on page load ─────────────────────
+  (async function syncStatus() {
+    try {
+      const res  = await fetch('/camera/status');
+      const data = await res.json();
+      const badge = document.getElementById('camStatusBadge');
+      const dot   = document.getElementById('statusDot');
+      const txt   = document.getElementById('statusText');
+      if (data.active) {
+        badge.textContent = '● Camera ON';
+        badge.className   = 'on';
+        dot.classList.add('active');
+        txt.textContent = 'Camera ACTIVE';
+      } else {
+        badge.textContent = '● Camera OFF';
+        badge.className   = '';
+        dot.classList.remove('active');
+        txt.textContent = 'Camera OFF';
+      }
+    } catch (_) {}
+  })();
+
+  // ── Poll detection results every 2 s ─────────────────────────────────────
+  let lastObject = "";
+  setInterval(() => {
+    fetch('/object')
+      .then(res => res.text())
+      .then(obj => {
+        let parts = obj.split("|");
+        let dobj  = parts[0];
+        let count = parts[1];
+        document.getElementById("objectDisplay").innerText = dobj;
+        document.getElementById("countDisplay").innerText  = count;
+        if (dobj && dobj !== lastObject) {
+          speak("Detected " + dobj);
+          lastObject = dobj;
+        }
+      });
+  }, 2000);
+</script>
+
+</body>
+</html>

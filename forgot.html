@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Forgot Password</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+
+height:100vh;
+
+background:
+linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)),
+url("{{ url_for('static', filename='forgot image.jpg') }}");
+
+background-size:cover;
+background-position:center;
+
+display:flex;
+justify-content:center;
+align-items:center;
+
+}
+
+/* Glass container */
+
+.container{
+
+background:rgba(255,255,255,0.12);
+
+backdrop-filter:blur(12px);
+
+padding:45px;
+
+border-radius:18px;
+
+width:360px;
+
+box-shadow:0 20px 60px rgba(0,0,0,0.8);
+
+text-align:center;
+
+color:white;
+
+animation:fadeIn 1s ease;
+
+}
+
+/* Animation */
+
+@keyframes fadeIn{
+
+from{
+opacity:0;
+transform:translateY(-30px);
+}
+
+to{
+opacity:1;
+transform:translateY(0);
+}
+
+}
+
+h2{
+margin-bottom:25px;
+font-size:26px;
+}
+
+/* input box */
+
+.input-box{
+
+position:relative;
+
+margin:15px 0;
+
+}
+
+.input-box i{
+
+position:absolute;
+
+left:12px;
+
+top:50%;
+
+transform:translateY(-50%);
+
+color:#ddd;
+
+}
+
+.input-box input{
+
+width:100%;
+
+padding:13px 13px 13px 38px;
+
+border:none;
+
+border-radius:8px;
+
+background:rgba(255,255,255,0.2);
+
+color:white;
+
+outline:none;
+
+}
+
+.input-box input::placeholder{
+color:#ddd;
+}
+
+/* button */
+
+button{
+
+width:100%;
+
+padding:13px;
+
+border:none;
+
+border-radius:30px;
+
+background:linear-gradient(45deg,#00c6ff,#0072ff);
+
+color:white;
+
+font-size:16px;
+
+cursor:pointer;
+
+transition:0.3s;
+
+}
+
+button:hover{
+
+transform:scale(1.06);
+
+box-shadow:0 10px 25px rgba(0,0,0,0.5);
+
+}
+
+/* message */
+
+.message{
+
+margin-top:15px;
+
+font-size:14px;
+
+}
+
+.success{
+color:#00ffb3;
+}
+
+.danger{
+color:#ff6b6b;
+}
+
+a{
+
+display:block;
+
+margin-top:18px;
+
+text-decoration:none;
+
+color:#ddd;
+
+transition:0.3s;
+
+}
+
+a:hover{
+color:white;
+}
+
+.icon{
+
+font-size:40px;
+
+margin-bottom:15px;
+
+color:#00c6ff;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="icon">
+<i class="fa-solid fa-lock"></i>
+</div>
+
+<h2>Forgot Password</h2>
+
+<form method="POST" action="/forgot">
+
+<div class="input-box">
+<i class="fa-solid fa-envelope"></i>
+<input type="email" name="email" placeholder="Enter your registered email" required>
+</div>
+
+<button type="submit">
+<i class="fa-solid fa-paper-plane"></i> Recover Password
+</button>
+
+</form>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category,message in messages %}
+<div class="message {{category}}">
+{{message}}
+</div>
+{% endfor %}
+{% endif %}
+{% endwith %}
+
+<a href="/">
+<i class="fa-solid fa-arrow-left"></i> Back to Login
+</a>
+
+</div>
+
+</body>
+</html>

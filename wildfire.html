@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔥 Wildfire Alert System</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<style>
+:root { --bg:#060B14; --sidebar:#0D1421; --card:#0D1421; --border:#1E3A5F; --accent:#EF4444; --red2:#DC2626; --text:#E2E8F0; --muted:#64748B; --sub:#475569; }
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; display:flex; min-height:100vh; }
+#sidebar { width:280px; min-height:100vh; background:var(--sidebar); border-right:1px solid var(--border); padding:0 0 40px; flex-shrink:0; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow-y:auto; }
+.sidebar-logo { text-align:center; padding:24px 20px 12px; }
+.sidebar-logo .flame { font-size:52px; filter:drop-shadow(0 0 20px #EF444488); display:block; }
+.sidebar-logo .brand { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; color:var(--accent); letter-spacing:3px; margin-top:6px; }
+.sidebar-logo .sub   { font-size:10px; color:#334155; letter-spacing:1px; margin-top:2px; }
+.sidebar-divider { border:none; border-top:1px solid var(--border); margin:10px 20px; }
+.sidebar-label { font-family:'Rajdhani',sans-serif; font-size:12px; color:var(--muted); letter-spacing:2px; padding:0 20px; margin-bottom:6px; }
+.sidebar-section { padding:0 16px 12px; }
+.s-input { width:100%; background:var(--card); border:1px solid var(--border); border-radius:10px; color:var(--text); padding:9px 14px; font-size:13px; outline:none; transition:border-color .2s; }
+.s-input:focus { border-color:var(--accent); }
+.s-btn { width:100%; margin-top:8px; padding:10px; border:none; border-radius:10px; cursor:pointer; background:linear-gradient(135deg,#DC2626,#991B1B); color:#fff; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:14px; letter-spacing:1.5px; transition:all .2s; }
+.s-btn:hover { background:linear-gradient(135deg,#EF4444,#DC2626); box-shadow:0 4px 20px rgba(220,38,38,.4); }
+.s-btn:disabled { opacity:.5; cursor:not-allowed; }
+.s-btn-outline { width:100%; margin-top:8px; padding:9px; border:1px solid var(--border); border-radius:10px; cursor:pointer; background:transparent; color:#94A3B8; font-family:'Rajdhani',sans-serif; font-weight:600; font-size:13px; transition:all .2s; }
+.s-btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+.loc-card { margin:8px 16px; background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; padding:10px 14px; }
+.loc-card .loc-name   { font-size:13px; font-weight:600; color:#F1F5F9; }
+.loc-card .loc-coords { font-size:11px; color:var(--sub); margin-top:2px; }
+.city-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0 16px; }
+.city-btn { padding:7px 4px; border:1px solid var(--border); border-radius:8px; background:transparent; color:#94A3B8; font-size:12px; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:600; transition:all .2s; }
+.city-btn:hover { background:var(--red2); color:#fff; border-color:var(--red2); }
+.email-status-bar { margin:6px 16px; padding:8px 12px; border-radius:8px; font-size:11px; display:none; }
+.email-status-bar.ok  { background:#052E16; border:1px solid #16A34A; color:#BBF7D0; display:block; }
+.email-status-bar.err { background:#450A0A; border:1px solid #DC2626; color:#FCA5A5; display:block; }
+#main { flex:1; padding:24px 28px; overflow-y:auto; }
+.page-header { background:linear-gradient(135deg,#0D1421,#060B14); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:14px; padding:20px 28px; margin-bottom:20px; }
+.page-header h1 { font-family:'Rajdhani',sans-serif; font-size:24px; font-weight:700; color:#F8FAFC; letter-spacing:2px; }
+.page-header p  { font-size:12px; color:var(--sub); margin-top:6px; }
+.tabs { display:flex; gap:4px; background:var(--sidebar); border-radius:10px; padding:4px; border:1px solid var(--border); margin-bottom:20px; }
+.tab-btn { flex:1; padding:9px 12px; border:none; border-radius:8px; background:transparent; color:var(--muted); font-family:'Rajdhani',sans-serif; font-weight:600; font-size:14px; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.tab-btn.active { background:linear-gradient(135deg,#DC2626,#991B1B) !important; color:#fff !important; }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+.metrics-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+.fwi-row     { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:16px; }
+.metric-card { background:linear-gradient(135deg,#0D1421,#111827); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.metric-label { color:var(--muted); font-size:11px; margin-bottom:4px; }
+.metric-value { font-family:'Rajdhani',sans-serif; font-size:1.4rem; color:#F1F5F9; font-weight:700; }
+.risk-banner { border-radius:14px; padding:20px 28px; margin-bottom:20px; text-align:center; }
+.risk-banner .risk-title { font-family:'Rajdhani',sans-serif; font-size:26px; font-weight:700; letter-spacing:2px; }
+.risk-banner .risk-sub   { font-size:14px; margin-top:6px; }
+.analyze-btn { width:100%; padding:14px; border:none; border-radius:12px; cursor:pointer; background:linear-gradient(135deg,#DC2626,#991B1B); color:#fff; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:16px; letter-spacing:2px; transition:all .2s; margin-bottom:20px; }
+.analyze-btn:hover { background:linear-gradient(135deg,#EF4444,#DC2626); box-shadow:0 4px 30px rgba(220,38,38,.5); }
+.analyze-btn:disabled { opacity:.5; cursor:not-allowed; }
+.result-grid { display:grid; grid-template-columns:5fr 7fr; gap:20px; }
+.map-label-bar { font-family:'Rajdhani',sans-serif; font-size:13px; color:#94A3B8; letter-spacing:2px; margin-bottom:8px; padding:6px 12px; background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:6px; display:inline-block; }
+.map-wrapper { width:100%; height:480px; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0F172A; position:relative; }
+.map-wrapper iframe { position:absolute; top:0; left:0; width:100%; height:100%; border:none; display:block; }
+.map-loading { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#334155; font-size:14px; text-align:center; z-index:1; }
+.alert-box { background:#450A0A; border:2px solid #DC2626; border-radius:10px; padding:14px; margin-top:12px; }
+.alert-box .alert-title  { font-family:'Rajdhani',sans-serif; font-size:18px; font-weight:700; color:#FCA5A5; text-align:center; }
+.alert-box .alert-lines  { font-size:12px; color:#EF4444; margin-top:8px; line-height:2; }
+.alert-box .alert-footer { margin-top:10px; padding-top:10px; border-top:1px solid #7F1D1D; font-size:12px; color:#94A3B8; text-align:center; }
+.safe-box { background:#052E16; border:1px solid #16A34A; border-radius:10px; padding:14px; text-align:center; margin-top:12px; }
+.safe-box .safe-title { font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700; color:#BBF7D0; }
+.safe-box .safe-sub   { font-size:12px; color:#16A34A; margin-top:4px; }
+.force-btn { width:100%; margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:transparent; color:#94A3B8; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:600; font-size:14px; transition:all .2s; }
+.force-btn:hover { background:var(--red2); color:#fff; border-color:var(--red2); }
+.loc-bar { background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:10px; padding:12px 18px; margin-bottom:16px; }
+.loc-bar-label  { font-size:11px; color:var(--sub); font-family:'Rajdhani',sans-serif; letter-spacing:2px; }
+.loc-bar-name   { font-size:18px; font-weight:700; color:#F1F5F9; font-family:'Rajdhani',sans-serif; }
+.loc-bar-coords { font-size:12px; color:var(--sub); margin-left:14px; }
+.mode-toggle { display:flex; gap:8px; margin-bottom:16px; }
+.mode-btn { padding:8px 20px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:600; font-size:13px; transition:all .2s; }
+.mode-btn.active { background:var(--red2); color:#fff; border-color:var(--red2); }
+.history-stats { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th { background:var(--sidebar); color:var(--muted); padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); font-family:'Rajdhani',sans-serif; font-size:12px; letter-spacing:1px; }
+tbody tr { border-bottom:1px solid #0F172A; transition:background .15s; }
+tbody tr:hover { background:#0D1421; }
+tbody td { padding:9px 12px; color:#CBD5E1; }
+.badge { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+.badge.CRITICAL{background:#450A0A;color:#FCA5A5;} .badge.HIGH{background:#431407;color:#FED7AA;}
+.badge.MEDIUM{background:#451A03;color:#FDE68A;} .badge.LOW{background:#052E16;color:#BBF7D0;}
+.dl-btn    { padding:9px 18px; background:linear-gradient(135deg,#DC2626,#991B1B); border:none; border-radius:8px; color:#fff; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:13px; text-decoration:none; display:inline-block; }
+.reset-btn { padding:9px 18px; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--muted); cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:600; font-size:13px; transition:all .2s; }
+.reset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.filter-row { display:flex; gap:12px; margin-bottom:14px; }
+.filter-row select { background:var(--card); border:1px solid var(--border); border-radius:8px; color:var(--text); padding:7px 12px; font-size:13px; outline:none; }
+.spinner { display:none; text-align:center; padding:20px; color:var(--muted); font-size:14px; }
+.spinner.show { display:block; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.spin-icon { display:inline-block; animation:spin 1s linear infinite; font-size:24px; }
+.toast { position:fixed; bottom:24px; right:24px; background:#0D1421; border:1px solid var(--border); border-radius:10px; padding:12px 18px; font-size:13px; color:#F1F5F9; z-index:9999; display:none; max-width:360px; }
+.toast.success{border-color:#16A34A;color:#BBF7D0;} .toast.error{border-color:var(--accent);color:#FCA5A5;} .toast.show{display:block;}
+hr { border:none; border-top:1px solid var(--border); margin:12px 0; }
+.section-title { font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; color:#F1F5F9; letter-spacing:2px; margin-bottom:16px; }
+.empty-state { text-align:center; padding:40px; color:var(--muted); font-size:14px; }
+.footer { text-align:center; color:var(--border); font-size:11px; font-family:'Rajdhani',sans-serif; letter-spacing:2px; padding:20px 0 0; }
+/* Email setup tab styles */
+.setup-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; }
+.setup-card h3 { font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700; color:#F1F5F9; letter-spacing:1px; margin-bottom:14px; }
+.form-group { margin-bottom:12px; }
+.form-group label { display:block; font-size:11px; color:var(--muted); letter-spacing:1px; font-family:'Rajdhani',sans-serif; margin-bottom:6px; }
+.form-input { width:100%; background:#060B14; border:1px solid var(--border); border-radius:8px; color:var(--text); padding:10px 14px; font-size:13px; outline:none; transition:border-color .2s; }
+.form-input:focus { border-color:var(--accent); }
+.test-btn { padding:10px 20px; background:transparent; border:1px solid #16A34A; border-radius:8px; color:#16A34A; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:13px; transition:all .2s; }
+.test-btn:hover { background:#16A34A; color:#fff; }
+.test-btn:disabled { opacity:.5; cursor:not-allowed; }
+.step-box { background:#060B14; border:1px solid var(--border); border-radius:8px; padding:14px; font-size:12px; color:#94A3B8; line-height:2.2; }
+.step-box b { color:#F1F5F9; }
+.step-box code { background:#1E3A5F; padding:1px 6px; border-radius:4px; color:#93C5FD; font-size:11px; }
+.email-test-result { margin-top:10px; padding:10px 14px; border-radius:8px; font-size:13px; display:none; }
+.email-test-result.ok  { background:#052E16; border:1px solid #16A34A; color:#BBF7D0; display:block; }
+.email-test-result.err { background:#450A0A; border:1px solid #DC2626; color:#FCA5A5; display:block; }
+</style>
+</head>
+<body>
+
+<!-- ═══════ SIDEBAR ═══════ -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <span class="flame">🔥</span>
+    <div class="brand">WILDFIRE ALERT</div>
+    <div class="sub">REAL-TIME DETECTION SYSTEM</div>
+  </div>
+  <hr class="sidebar-divider">
+
+  <p class="sidebar-label">SEARCH LOCATION</p>
+  <div class="sidebar-section">
+    <input type="text" id="cityInput" class="s-input" placeholder="e.g. Sathiyamangalam, Ooty...">
+    <button class="s-btn" onclick="searchLocation()" id="searchBtn">🔍 Search Location</button>
+  </div>
+
+  <div id="locCard" style="display:none" class="loc-card">
+    <div class="loc-name"   id="locName">—</div>
+    <div class="loc-coords" id="locCoords">—</div>
+  </div>
+
+  <hr class="sidebar-divider">
+  <p class="sidebar-label" style="margin-top:4px;">QUICK SELECT — TAMIL NADU</p>
+  <div class="city-grid">
+    <button class="city-btn" onclick="selectCity('Coimbatore',11.0168,76.9558)">Coimbatore</button>
+    <button class="city-btn" onclick="selectCity('Chennai',13.0827,80.2707)">Chennai</button>
+    <button class="city-btn" onclick="selectCity('Madurai',9.9252,78.1198)">Madurai</button>
+    <button class="city-btn" onclick="selectCity('Salem',11.6643,78.1460)">Salem</button>
+    <button class="city-btn" onclick="selectCity('Ooty',11.4102,76.6950)">Ooty</button>
+    <button class="city-btn" onclick="selectCity('Trichy',10.7905,78.7047)">Trichy</button>
+  </div>
+
+  <hr class="sidebar-divider">
+  <p class="sidebar-label" style="color:#60A5FA;">📧 EMAIL ALERT SETUP</p>
+  <div class="sidebar-section">
+    <input type="email"    id="sideGmailAddr" class="s-input" placeholder="Your Gmail ID" style="margin-bottom:6px;">
+    <input type="password" id="sideGmailPass" class="s-input" placeholder="Gmail App Password" style="margin-bottom:6px;">
+    <input type="email"    id="sideAlertEmail" class="s-input" placeholder="Send alerts to (email)">
+    <div id="emailStatusBar" class="email-status-bar"></div>
+    <button class="s-btn-outline" onclick="testEmailFromSidebar()" id="testEmailBtn">✉️ Test Email Connection</button>
+  </div>
+</aside>
+
+<!-- ═══════ MAIN ═══════ -->
+<main id="main">
+  <div class="page-header">
+    <h1>🔥 REAL-TIME WILDFIRE DETECTION & ALERT SYSTEM — TAMIL NADU</h1>
+    <p>Search any city/forest → Live weather → ML prediction → Auto Email alert → CSV saved</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab1',this)">🔍 Live Analysis</button>
+    <button class="tab-btn" onclick="switchTab('tab2',this)">🗺️ Tamil Nadu Map</button>
+    <button class="tab-btn" onclick="switchTab('tab3',this)">📋 History Log</button>
+    <button class="tab-btn" onclick="switchTab('tab4',this)">📧 Email Setup</button>
+  </div>
+
+  <!-- TAB 1 — LIVE ANALYSIS -->
+  <div id="tab1" class="tab-panel active">
+    <div id="noLocState">
+      <div style="text-align:center;padding:40px 20px;">
+        <div style="font-size:72px;margin-bottom:20px;">🔥</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:#F1F5F9;">WILDFIRE RISK PREDICTOR</div>
+        <div style="font-size:14px;color:#475569;margin-top:10px;">Search any Tamil Nadu city, forest, or wildlife sanctuary on the left</div>
+      </div>
+      <div class="map-label-bar">📍 TAMIL NADU OVERVIEW</div>
+      <div class="map-wrapper" style="height:460px;">
+        <div class="map-loading" id="defaultMapLoading">🗺️ Loading map…</div>
+        <iframe id="defaultMapFrame" src="/map/tamilnadu"
+                onload="document.getElementById('defaultMapLoading').style.display='none'"
+                style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>
+      </div>
+    </div>
+    <div id="locState" style="display:none">
+      <div class="loc-bar">
+        <div class="loc-bar-label">SELECTED LOCATION</div>
+        <span class="loc-bar-name"   id="locBarName">—</span>
+        <span class="loc-bar-coords" id="locBarCoords">—</span>
+      </div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyzeLocation()">🔥 ANALYZE WILDFIRE RISK</button>
+      <div id="analyzeSpinner" class="spinner"><span class="spin-icon">🔥</span> Fetching live weather & running ML model…</div>
+      <div id="analyzeResult" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2 — TAMIL NADU MAP -->
+  <div id="tab2" class="tab-panel">
+    <div class="section-title">🗺️ TAMIL NADU WILDFIRE RISK MAP</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeAll"  onclick="setMode('all')">All Monitored Zones</button>
+      <button class="mode-btn"        id="modeHeat" onclick="setMode('heat')">History Heatmap</button>
+    </div>
+    <div id="zonesSection">
+      <button class="analyze-btn" style="max-width:300px" onclick="runAllZones()" id="zonesBtn">🔄 Run All Zones Now</button>
+      <div id="zonesSpinner" class="spinner"><span class="spin-icon">🔥</span> Analyzing all zones…</div>
+      <div class="map-label-bar">📍 ZONES MAP</div>
+      <div class="map-wrapper" style="height:520px;">
+        <div class="map-loading" id="zonesMapLoading">🗺️ Loading map…</div>
+        <iframe id="zonesMapFrame" src="/map/tamilnadu"
+                onload="document.getElementById('zonesMapLoading').style.display='none'"
+                style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>
+      </div>
+      <div id="zonesTable" style="margin-top:16px;overflow-x:auto;display:none">
+        <table id="zonesDataTable"><thead><tr>
+          <th>LOCATION</th><th>RISK</th><th>FIRE PROB %</th><th>TEMP °C</th><th>HUMIDITY %</th><th>FWI</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div id="heatSection" style="display:none">
+      <div class="map-label-bar">🔥 HISTORY HEATMAP</div>
+      <div class="map-wrapper" style="height:560px;">
+        <div class="map-loading" id="heatMapLoading">🗺️ Loading heatmap…</div>
+        <iframe id="heatMapFrame"
+                onload="document.getElementById('heatMapLoading').style.display='none'"
+                style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3 — HISTORY LOG -->
+  <div id="tab3" class="tab-panel">
+    <div class="section-title">📋 PREDICTION HISTORY</div>
+    <div style="font-size:12px;color:#475569;margin-bottom:12px;">Every prediction auto-saved — LOW · MEDIUM · HIGH · CRITICAL</div>
+    <div class="history-stats" id="historyStats"></div>
+    <div class="filter-row">
+      <select id="filterRisk" onchange="renderHistory()">
+        <option value="All">All Risk Levels</option>
+        <option value="CRITICAL">CRITICAL</option><option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option><option value="LOW">LOW</option>
+      </select>
+      <select id="filterLoc" onchange="renderHistory()"><option value="All">All Locations</option></select>
+    </div>
+    <div style="overflow-x:auto"><table id="historyTable"><thead><tr></tr></thead><tbody></tbody></table></div>
+    <div id="historyCaption" style="font-size:12px;color:#475569;margin-top:8px;"></div>
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <a class="dl-btn" href="/api/history/download" download>⬇️ Download CSV</a>
+      <button class="reset-btn" onclick="resetHistory()">🗑️ Reset Log</button>
+    </div>
+    <div id="historyEmpty" class="empty-state" style="display:none">No predictions yet. Search a location and click Analyze!</div>
+  </div>
+
+  <!-- TAB 4 — EMAIL SETUP -->
+  <div id="tab4" class="tab-panel">
+    <div class="section-title">📧 EMAIL ALERT SETUP</div>
+
+    <!-- HOW IT WORKS -->
+    <div class="setup-card" style="border-color:var(--accent);">
+      <h3 style="color:var(--accent);">🔥 How Email Alerts Work</h3>
+      <p style="font-size:13px;color:#94A3B8;line-height:2;">
+        When fire risk is <b style="color:#DC2626;">HIGH or CRITICAL</b>:<br>
+        📧 A detailed HTML email is sent to your specified address<br>
+        📊 The prediction is saved to CSV automatically<br>
+        🗺️ Email includes weather data, FWI index and map link
+      </p>
+    </div>
+
+    <!-- STEP 1: GET APP PASSWORD -->
+    <div class="setup-card">
+      <h3>📌 Step 1 — Get Gmail App Password</h3>
+      <div class="step-box">
+        1. Go to <b>myaccount.google.com</b><br>
+        2. Click <b>Security</b> → <b>2-Step Verification</b> (must be ON)<br>
+        3. Scroll down → click <b>App passwords</b><br>
+        4. Select app: <b>Mail</b> → Select device: <b>Other</b><br>
+        5. Type name: <code>WildfireAlert</code> → Click <b>Generate</b><br>
+        6. Copy the <b>16-character password</b> (e.g. <code>abcd efgh ijkl mnop</code>)<br>
+        ⚠️ Use this App Password — <b>NOT your real Gmail password</b>
+      </div>
+    </div>
+
+    <!-- STEP 2: ENTER CREDENTIALS -->
+    <div class="setup-card">
+      <h3>🔑 Step 2 — Enter Your Credentials</h3>
+      <div class="form-group">
+        <label>YOUR GMAIL ADDRESS (sender)</label>
+        <input type="email" id="tab4GmailAddr" class="form-input" placeholder="yourname@gmail.com"
+               oninput="syncSidebar()">
+      </div>
+      <div class="form-group">
+        <label>GMAIL APP PASSWORD (16 characters)</label>
+        <input type="password" id="tab4GmailPass" class="form-input" placeholder="xxxx xxxx xxxx xxxx"
+               oninput="syncSidebar()">
+      </div>
+      <div class="form-group">
+        <label>SEND ALERTS TO (recipient email)</label>
+        <input type="email" id="tab4AlertEmail" class="form-input" placeholder="firestation@tnforest.gov.in"
+               oninput="syncSidebar()">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="test-btn" onclick="testEmail()" id="tab4TestBtn">✉️ Send Test Email</button>
+        <div id="tab4TestResult" class="email-test-result"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3: INFO -->
+    <div class="setup-card">
+      <h3>✅ Step 3 — You're Ready!</h3>
+      <div class="step-box">
+        Once credentials are entered and tested:<br>
+        • Go back to <b>Live Analysis</b> tab<br>
+        • Search any location → Click <b>Analyze</b><br>
+        • If risk is HIGH/CRITICAL → email sent automatically 🔥<br><br>
+        💡 <b>Tip:</b> You can also enter credentials in the <b>sidebar</b> on the left
+      </div>
+    </div>
+  </div>
+
+  <div class="footer" style="margin-top:24px;">WILDFIRE ALERT SYSTEM — TAMIL NADU &nbsp;|&nbsp; {{ now }}</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentLoc  = { name:'Tamil Nadu', lat:11.1271, lon:78.6569, found:false };
+let historyData = [];
+let lastResult  = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadHistory();
+  document.getElementById('cityInput').addEventListener('keydown', e => {
+    if(e.key==='Enter') searchLocation();
+  });
+});
+
+// ── SYNC sidebar ↔ tab4 fields ────────────────────────────────────────
+function syncSidebar() {
+  document.getElementById('sideGmailAddr').value  = document.getElementById('tab4GmailAddr').value;
+  document.getElementById('sideGmailPass').value  = document.getElementById('tab4GmailPass').value;
+  document.getElementById('sideAlertEmail').value = document.getElementById('tab4AlertEmail').value;
+}
+
+function getEmailCreds() {
+  return {
+    gmail_address : (document.getElementById('sideGmailAddr').value  || document.getElementById('tab4GmailAddr').value).trim(),
+    gmail_password: (document.getElementById('sideGmailPass').value  || document.getElementById('tab4GmailPass').value).trim(),
+    alert_email   : (document.getElementById('sideAlertEmail').value || document.getElementById('tab4AlertEmail').value).trim(),
+  };
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────
+function switchTab(id,btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='tab3') loadHistory();
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────
+async function searchLocation() {
+  const city=document.getElementById('cityInput').value.trim();
+  if(!city) return;
+  const btn=document.getElementById('searchBtn');
+  btn.disabled=true; btn.textContent='⏳ Searching…';
+  try {
+    const res=await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({city})});
+    const data=await res.json();
+    if(data.error){showToast('❌ '+data.error,'error');}
+    else{setLocation(data.name,data.lat,data.lon);}
+  } catch(e){showToast('Search failed','error');}
+  btn.disabled=false; btn.textContent='🔍 Search Location';
+}
+
+function selectCity(name,lat,lon){setLocation(name+', Tamil Nadu',lat,lon);}
+
+function setLocation(name,lat,lon) {
+  currentLoc={name,lat,lon,found:true};
+  document.getElementById('locCard').style.display='block';
+  document.getElementById('locName').textContent=name;
+  document.getElementById('locCoords').textContent='Lat:'+lat+' | Lon:'+lon;
+  document.getElementById('noLocState').style.display='none';
+  document.getElementById('locState').style.display='block';
+  document.getElementById('locBarName').textContent=name;
+  document.getElementById('locBarCoords').textContent='Lat:'+lat+' Lon:'+lon;
+  document.getElementById('analyzeBtn').textContent='🔥 ANALYZE WILDFIRE RISK FOR '+name.split(',')[0].toUpperCase();
+  document.getElementById('analyzeResult').style.display='none';
+}
+
+// ── ANALYZE ───────────────────────────────────────────────────────────
+async function analyzeLocation() {
+  if(!currentLoc.found) return;
+  const creds = getEmailCreds();
+  setAnalyzing(true);
+  try {
+    const res=await fetch('/api/analyze',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        lat: currentLoc.lat, lon: currentLoc.lon, name: currentLoc.name,
+        ...creds
+      })
+    });
+    const data=await res.json();
+    if(data.error){showToast('❌ '+data.error,'error');setAnalyzing(false);return;}
+    lastResult=data.result;
+    renderResult(data);
+  } catch(e){showToast('Analysis failed — check terminal','error');console.error(e);}
+  setAnalyzing(false);
+}
+
+function setAnalyzing(on) {
+  document.getElementById('analyzeBtn').disabled=on;
+  document.getElementById('analyzeSpinner').className=on?'spinner show':'spinner';
+  if(on) document.getElementById('analyzeResult').style.display='none';
+}
+
+// ── RENDER RESULT ─────────────────────────────────────────────────────
+function renderResult(data) {
+  const r=data.result, risk=r.risk.level, prob=Math.round(r.probability*100*10)/10;
+  const w=r.weather, f=r.fwi||{};
+  const emailStatus = data.email_status || '';
+  const STYLES={
+    CRITICAL:{bg:'linear-gradient(135deg,#7F1D1D,#450A0A)',fg:'#FCA5A5',bd:'#DC2626',emoji:'🔴',msg:'WILDFIRE IMMINENT — EVACUATE IMMEDIATELY'},
+    HIGH:    {bg:'linear-gradient(135deg,#7C2D12,#431407)',fg:'#FED7AA',bd:'#EA580C',emoji:'🟠',msg:'DANGEROUS CONDITIONS — FIRE RISK VERY HIGH'},
+    MEDIUM:  {bg:'linear-gradient(135deg,#78350F,#451A03)',fg:'#FDE68A',bd:'#D97706',emoji:'🟡',msg:'ELEVATED RISK — MONITOR CONDITIONS'},
+    LOW:     {bg:'linear-gradient(135deg,#14532D,#052E16)',fg:'#BBF7D0',bd:'#16A34A',emoji:'🟢',msg:'SAFE CONDITIONS — LOW FIRE RISK'},
+  };
+  const S=STYLES[risk]||{bg:'#1E293B',fg:'#F1F5F9',bd:'#475569',emoji:'⚪',msg:risk};
+
+  const creds = getEmailCreds();
+  const emailLine = emailStatus
+    ? `📧 ${emailStatus}`
+    : (creds.alert_email ? `📧 No alert sent (risk not HIGH/CRITICAL)` : `📧 No email configured`);
+
+  const alertBox=(risk==='HIGH'||risk==='CRITICAL')?`
+    <div class="alert-box">
+      <div class="alert-title">🚨 EMERGENCY ALERT TRIGGERED!</div>
+      <div class="alert-lines">
+        ${emailLine}<br>
+        📊 CSV → ✅ Saved automatically
+      </div>
+      <div class="alert-footer">📞 Call 101 (Fire) &nbsp;|&nbsp; 📞 112 (Emergency)</div>
+    </div>`:
+    `<div class="safe-box">
+      <div class="safe-title">✅ CONDITIONS SAFE</div>
+      <div class="safe-sub">${risk} risk — No alert needed | 📊 CSV saved</div>
+    </div>`;
+
+  const fKeys=['FFMC','DMC','DC','ISI','BUI','FWI'];
+  const fCells=fKeys.map(k=>`<div class="metric-card"><div class="metric-label">${k}</div><div class="metric-value">${f[k]!==undefined?f[k]:'—'}</div></div>`).join('');
+
+  document.getElementById('analyzeResult').innerHTML=`
+    <div class="risk-banner" style="background:${S.bg};border:2px solid ${S.bd};box-shadow:0 0 30px ${S.bd}44;">
+      <div class="risk-title" style="color:${S.fg};">${S.emoji} ${S.msg}</div>
+      <div class="risk-sub" style="color:${S.bd};">Fire Probability: <b>${prob}%</b> &nbsp;|&nbsp; Location: <b>${currentLoc.name.split('|')[0].trim()}</b> &nbsp;|&nbsp; ✅ Saved to CSV</div>
+    </div>
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-label">🌡️ Temperature</div><div class="metric-value">${w.Temperature} °C</div></div>
+      <div class="metric-card"><div class="metric-label">💧 Humidity</div><div class="metric-value">${w.RH} %</div></div>
+      <div class="metric-card"><div class="metric-label">💨 Wind Speed</div><div class="metric-value">${w.Ws} km/h</div></div>
+      <div class="metric-card"><div class="metric-label">🌧️ Rainfall</div><div class="metric-value">${w.Rain} mm</div></div>
+    </div>
+    <div class="fwi-row">${fCells}</div>
+    <div class="result-grid">
+      <div>
+        <div id="gaugeChart" style="height:280px;"></div>
+        ${alertBox}
+        <button class="force-btn" onclick="forceEmail()">📧 Force Send Email Now</button>
+      </div>
+      <div>
+        <div class="map-label-bar">📍 MAP — ${currentLoc.name.toUpperCase()}</div>
+        <div class="map-wrapper">
+          <div class="map-loading" id="liveMapLoading">🗺️ Loading map…</div>
+          <iframe id="liveMapFrame" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('analyzeResult').style.display='block';
+  renderGauge(prob,risk);
+  loadLiveMap(r);
+
+  // Show toast with email status
+  if(emailStatus && emailStatus.includes('sent')) showToast('📧 '+emailStatus,'success');
+}
+
+// ── MAP ───────────────────────────────────────────────────────────────
+async function loadLiveMap(result) {
+  try {
+    const res=await fetch('/map/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({result})});
+    writeToIframe('liveMapFrame','liveMapLoading',await res.text());
+  } catch(e){console.error('Live map failed:',e);}
+}
+
+function writeToIframe(frameId,loadingId,html) {
+  const frame=document.getElementById(frameId);
+  if(!frame) return;
+  const doc=frame.contentWindow.document;
+  doc.open(); doc.write(html); doc.close();
+  const loader=document.getElementById(loadingId);
+  if(loader) loader.style.display='none';
+}
+
+// ── GAUGE ─────────────────────────────────────────────────────────────
+function renderGauge(prob,risk) {
+  const gc={CRITICAL:'#DC2626',HIGH:'#EA580C',MEDIUM:'#D97706',LOW:'#16A34A'};
+  Plotly.newPlot('gaugeChart',[{
+    type:'indicator',mode:'gauge+number',value:prob,
+    title:{text:'Fire Probability %',font:{size:14,color:'#64748B'}},
+    number:{suffix:'%',font:{color:gc[risk]||'#F1F5F9',size:48}},
+    gauge:{axis:{range:[0,100],tickcolor:'#334155',nticks:5},
+      bar:{color:gc[risk]||'#6B7280',thickness:0.25},
+      bgcolor:'rgba(0,0,0,0)',bordercolor:'#1E3A5F',borderwidth:1,
+      steps:[{range:[0,25],color:'#052E16'},{range:[25,50],color:'#451A03'},{range:[50,75],color:'#431407'},{range:[75,100],color:'#450A0A'}],
+      threshold:{line:{color:'#EF4444',width:4},thickness:0.75,value:75}}
+  }],{height:280,margin:{t:50,b:20,l:30,r:30},paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#F1F5F9'}},{displayModeBar:false});
+}
+
+// ── FORCE EMAIL ───────────────────────────────────────────────────────
+async function forceEmail() {
+  const creds = getEmailCreds();
+  if(!creds.gmail_address||!creds.gmail_password){showToast('⚠️ Enter Gmail ID and App Password in sidebar or Email Setup tab!','error');return;}
+  if(!creds.alert_email){showToast('⚠️ Enter recipient email address!','error');return;}
+  if(!lastResult){showToast('⚠️ Run analysis first!','error');return;}
+  try {
+    const res=await fetch('/api/email/test',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...creds, _result: lastResult})
+    });
+    const data=await res.json();
+    showToast(data.message, data.success?'success':'error');
+  } catch(e){showToast('Email failed','error');}
+}
+
+// ── TEST EMAIL (tab4) ─────────────────────────────────────────────────
+async function testEmail() {
+  const addr  = document.getElementById('tab4GmailAddr').value.trim();
+  const pass  = document.getElementById('tab4GmailPass').value.trim();
+  const email = document.getElementById('tab4AlertEmail').value.trim();
+  const btn   = document.getElementById('tab4TestBtn');
+  const res   = document.getElementById('tab4TestResult');
+
+  if(!addr||!pass){res.className='email-test-result err';res.textContent='⚠️ Enter Gmail ID and App Password';return;}
+  if(!email){res.className='email-test-result err';res.textContent='⚠️ Enter recipient email';return;}
+
+  btn.disabled=true; btn.textContent='⏳ Sending…';
+  res.className='email-test-result'; res.textContent='';
+
+  try {
+    const r=await fetch('/api/email/test',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({gmail_address:addr,gmail_password:pass,alert_email:email})
+    });
+    const d=await r.json();
+    res.className='email-test-result '+(d.success?'ok':'err');
+    res.textContent=d.message;
+    if(d.success){
+      // Also update sidebar
+      document.getElementById('sideGmailAddr').value  = addr;
+      document.getElementById('sideGmailPass').value  = pass;
+      document.getElementById('sideAlertEmail').value = email;
+      const bar=document.getElementById('emailStatusBar');
+      bar.className='email-status-bar ok';
+      bar.textContent='✅ Email configured — alerts active';
+    }
+  } catch(e){
+    res.className='email-test-result err';
+    res.textContent='Connection failed — check credentials';
+  }
+  btn.disabled=false; btn.textContent='✉️ Send Test Email';
+}
+
+async function testEmailFromSidebar() {
+  // Sync tab4 from sidebar then run test
+  document.getElementById('tab4GmailAddr').value  = document.getElementById('sideGmailAddr').value;
+  document.getElementById('tab4GmailPass').value  = document.getElementById('sideGmailPass').value;
+  document.getElementById('tab4AlertEmail').value = document.getElementById('sideAlertEmail').value;
+  await testEmail();
+  // Show result in sidebar bar
+  const result = document.getElementById('tab4TestResult');
+  const bar    = document.getElementById('emailStatusBar');
+  if(result.classList.contains('ok')){
+    bar.className='email-status-bar ok'; bar.textContent='✅ '+result.textContent;
+  } else if(result.textContent){
+    bar.className='email-status-bar err'; bar.textContent='❌ '+result.textContent;
+  }
+}
+
+// ── ZONES ─────────────────────────────────────────────────────────────
+let mapMode='all';
+function setMode(mode) {
+  mapMode=mode;
+  document.getElementById('modeAll').className='mode-btn'+(mode==='all'?' active':'');
+  document.getElementById('modeHeat').className='mode-btn'+(mode==='heat'?' active':'');
+  document.getElementById('zonesSection').style.display=mode==='all'?'block':'none';
+  document.getElementById('heatSection').style.display=mode==='heat'?'block':'none';
+  if(mode==='heat') document.getElementById('heatMapFrame').src='/map/heatmap';
+}
+
+async function runAllZones() {
+  const btn=document.getElementById('zonesBtn');
+  btn.disabled=true; btn.textContent='⏳ Analyzing…';
+  document.getElementById('zonesSpinner').className='spinner show';
+  document.getElementById('zonesTable').style.display='none';
+  try {
+    const res=await fetch('/api/zones',{method:'POST'});
+    const data=await res.json();
+    if(data.error){showToast(data.error,'error');}
+    else {
+      const mres=await fetch('/map/multizone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({results:data.results})});
+      writeToIframe('zonesMapFrame','zonesMapLoading',await mres.text());
+      const tbody=document.querySelector('#zonesDataTable tbody');
+      tbody.innerHTML=data.results.map(r=>`<tr>
+        <td>${r.location}</td>
+        <td><span class="badge ${r.risk.level}">${r.risk.level}</span></td>
+        <td>${Math.round(r.probability*100*10)/10}%</td>
+        <td>${r.weather.Temperature}°C</td>
+        <td>${r.weather.RH}%</td>
+        <td>${r.fwi&&r.fwi.FWI!==undefined?r.fwi.FWI:'—'}</td>
+      </tr>`).join('');
+      document.getElementById('zonesTable').style.display='block';
+    }
+  } catch(e){showToast('Failed to fetch zones','error');}
+  document.getElementById('zonesSpinner').className='spinner';
+  btn.disabled=false; btn.textContent='🔄 Run All Zones Now';
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const res=await fetch('/api/history');
+    const data=await res.json();
+    historyData=data.rows||[];
+    renderHistory();
+    const locs=[...new Set(historyData.map(r=>r.location))].sort();
+    const sel=document.getElementById('filterLoc');
+    sel.innerHTML='<option value="All">All Locations</option>'+locs.map(l=>`<option>${l}</option>`).join('');
+  } catch(e){console.error('History load failed:',e);}
+}
+
+function renderHistory() {
+  const rf=document.getElementById('filterRisk').value;
+  const lf=document.getElementById('filterLoc').value;
+  let rows=[...historyData];
+  if(rf!=='All') rows=rows.filter(r=>r.risk_level===rf);
+  if(lf!=='All') rows=rows.filter(r=>r.location===lf);
+  rows.sort((a,b)=>b.timestamp>a.timestamp?1:-1);
+  const total=historyData.length;
+  const stats={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0};
+  historyData.forEach(r=>{if(stats[r.risk_level]!==undefined)stats[r.risk_level]++;});
+  document.getElementById('historyStats').innerHTML=[
+    ['📊 Total',total],['🔴 CRITICAL',stats.CRITICAL],['🟠 HIGH',stats.HIGH],['🟡 MEDIUM',stats.MEDIUM],['🟢 LOW',stats.LOW]
+  ].map(([l,v])=>`<div class="metric-card"><div class="metric-label">${l}</div><div class="metric-value">${v}</div></div>`).join('');
+  const empty=document.getElementById('historyEmpty');
+  const table=document.getElementById('historyTable');
+  if(rows.length===0){empty.style.display='block';table.style.display='none';return;}
+  empty.style.display='none'; table.style.display='';
+  const keys=rows[0]?Object.keys(rows[0]):[];
+  table.querySelector('thead tr').innerHTML=keys.map(k=>`<th>${k.toUpperCase()}</th>`).join('');
+  table.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${keys.map(k=>k==='risk_level'?`<td><span class="badge ${r[k]}">${r[k]}</span></td>`:`<td>${r[k]}</td>`).join('')}</tr>`).join('');
+  document.getElementById('historyCaption').textContent=`Showing ${rows.length} of ${total} records.`;
+}
+
+async function resetHistory() {
+  if(!confirm('Reset all prediction history?')) return;
+  await fetch('/api/history/reset',{method:'DELETE'});
+  historyData=[]; renderHistory();
+  showToast('✅ Log cleared!','success');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────
+function showToast(msg,type='') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast '+type+' show';
+  setTimeout(()=>t.className='toast',5000);
+}
+</script>
+</body>
+</html>
